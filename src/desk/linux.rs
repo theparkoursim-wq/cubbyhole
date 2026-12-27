@@ -149,8 +149,9 @@ impl Desk {
         )?;
         set(AtomEnum::WM_HINTS.into(), AtomEnum::WM_HINTS.into(), &[1, 0, 0, 0, 0, 0, 0, 0, 0])?;
         set(n.WM_PROTOCOLS, AtomEnum::ATOM.into(), &[n.WM_DELETE_WINDOW])?;
-        self.x
-            .change_property8(PropMode::REPLACE, window, n._NET_WM_NAME, n.UTF8_STRING, title.as_bytes())?;
+        for name in [n._NET_WM_NAME, AtomEnum::WM_NAME.into()] {
+            self.x.change_property8(PropMode::REPLACE, window, name, n.UTF8_STRING, title.as_bytes())?;
+        }
         self.x
             .change_property8(PropMode::REPLACE, window, AtomEnum::WM_CLASS, AtomEnum::STRING, b"cubbyhole\0cubbyhole\0")?;
         let id = self.next;

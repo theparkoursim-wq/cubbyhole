@@ -46,7 +46,21 @@ try {
   foreach ($w in 'Tally', 'Weather', 'Stars') { & $Program add $w | Out-Null; Start-Sleep -Milliseconds 300 }; Start-Sleep 2
   Send-Click Weather 130 85; Send-Click Stars 130 85; Start-Sleep 4
   Test-That 'Weather and Stars draw after Allow' ((Get-Width Weather) -eq 170 -and (Get-Width Stars) -eq 200)
-  Save-Pane Weather weather; Save-Pane Stars stars; Save-Pane Computer computer
+  Save-Pane Computer computer
+  # The answer of the site must reach the widget. Some networks take their time.
+  [IO.File]::WriteAllText("$Folder\Probe.widget", @'
+//! needs: web api.open-meteo.com
+//! every: 5s
+fn draw() {
+    this.degrees = web("https://api.open-meteo.com/v1/forecast?latitude=51.51&longitude=-0.13&current=temperature_2m")?.current?.temperature_2m;
+    text(this.degrees ?? "...", #{size: 40, width: 200, height: 60, fill: "#eeb932", click: "keep"})
+}
+fn click(name) { }
+'@); Start-Sleep 2; Send-Click Probe 130 85
+  foreach ($i in 1..15) { Start-Sleep 2; Send-Click Probe 100 30; $degrees = (Get-Content "$Folder\kept\Probe.json" -Raw | ConvertFrom-Json).memory.degrees; if ($null -ne $degrees) { break } }
+  Test-That "an answer from the web arrives: $degrees degrees" ($null -ne $degrees); Remove-Item "$Folder\Probe.widget"; Start-Sleep 1
+  Test-That 'a deleted file closes its widget' (-not (Get-Names).Contains('Probe'))
+  Save-Pane Weather weather; Save-Pane Stars stars
   1..3 | ForEach-Object { Send-Click Tally 120 150 }; Test-That 'three clicks are counted' ((Get-Count) -eq 3)
   $code = [IO.File]::ReadAllText("$Folder\Tally.widget"); [IO.File]::WriteAllText("$Folder\Tally.widget", 'fn draw( {'); Start-Sleep 2
   Test-That 'Tally shows its mistake' ((Get-Width Tally) -eq 270); Save-Pane Tally mistake

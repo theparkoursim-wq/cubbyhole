@@ -5,6 +5,7 @@ use crate::{
     code::{Runner, Widget},
     desk::{Desk, Event, Id},
     look::{Pixmap, Spot},
+    read::RETRY,
     shelf::{Kept, Shelf},
 };
 use serde_json::json;
@@ -166,7 +167,11 @@ impl App {
         {
             match self.runner.draw(w, self.scale) {
                 Ok(d) => {
-                    s.due = Instant::now() + Duration::from_secs_f64(w.header.every);
+                    let mut every = Duration::from_secs_f64(w.header.every);
+                    if w.header.needs.iter().any(|n| n.is_strong()) && self.runner.desk.borrow().readings.failed() {
+                        every = every.min(RETRY + Duration::from_secs(1));
+                    }
+                    s.due = Instant::now() + every;
                     drawn = Some(d);
                 }
                 Err(e) => s.face = Face::Broken(e.to_string()),

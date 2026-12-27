@@ -33,7 +33,7 @@ jobs:
       - name: Use it on a real X11 screen
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -q && sudo apt-get install -qy xvfb openbox xcompmgr imagemagick x11-xserver-utils x11-utils xdotool x11-apps >/dev/null
+          sudo apt-get update -q && sudo apt-get install -qy xvfb openbox picom hsetroot imagemagick x11-xserver-utils x11-utils xdotool x11-apps >/dev/null
           cargo build
           bash .github/screen.sh
       - name: Use it on a real Windows screen

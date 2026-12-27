@@ -78,6 +78,9 @@ pub struct Readings {
     pub pretend: bool,
 }
 
+/// After a failure, how long before it asks again.
+pub const RETRY: Duration = Duration::from_secs(30);
+
 fn old(t: Instant, ms: u64) -> bool {
     t.elapsed() > Duration::from_millis(ms)
 }
@@ -96,6 +99,11 @@ impl Readings {
             arrived,
             pretend: false,
         })
+    }
+
+    /// Did the last try of any slow reading fail?
+    pub fn failed(&self) -> bool {
+        self.slow.values().any(|g| g.failed)
     }
 
     /// How busy the processor is, from 0 to 100.
@@ -171,7 +179,7 @@ impl Readings {
     pub fn slow(&mut self, what: Slow, every: Duration) -> Option<String> {
         let got = self.slow.entry(what.clone()).or_default();
         // After a failure it asks again soon, but not at every drawing.
-        let every = if got.failed { every.min(Duration::from_secs(60)) } else { every };
+        let every = if got.failed { every.min(RETRY) } else { every };
         if !self.pretend && !got.busy && got.asked.is_none_or(|a| a.elapsed() >= every) {
             (got.busy, got.asked) = (true, Some(Instant::now()));
             let sender = self.sender.clone();
