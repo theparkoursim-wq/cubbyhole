@@ -1,0 +1,39 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: Draw on a real X11 screen
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy xvfb openbox picom imagemagick x11-xserver-utils xdotool x11-apps
+          cargo build --examples
+          Xvfb :7 -screen 0 1280x800x24 & sleep 2
+          export DISPLAY=:7
+          openbox & sleep 1
+          picom --backend xrender & sleep 1
+          convert -size 40x40 pattern:checkerboard tile.xbm; xsetroot -bitmap tile.xbm -fg '#35506b' -bg '#e8e2d0'
+          ./target/debug/examples/panes > said.txt & sleep 3
+          import -window root screen.png
+          xdotool mousemove 230 200 click 1; sleep 1
+          xdotool mousemove 230 200 mousedown 1; xdotool mousemove 300 400; xdotool mousemove 330 420; xdotool mouseup 1; sleep 1
+          import -window root moved.png; sleep 3; cat said.txt
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: screen
+          path: "*.png"
