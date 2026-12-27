@@ -189,14 +189,14 @@ impl Runner {
             let mut d = d.borrow_mut();
             d.allow(Need::Memory, "memory")?;
             let [used, total] = d.ask(|r| r.memory());
-            Ok(amounts("used", used, total))
+            Ok(amounts("used", used, total, 1_073_741_824.0))
         });
         let d = desk.clone();
         e.register_fn("disk", move || -> Say<Map> {
             let mut d = d.borrow_mut();
             d.allow(Need::Disk, "disk")?;
             let [free, total] = d.ask(|r| r.disk());
-            Ok(amounts("free", free, total))
+            Ok(amounts("free", free, total, 1e9))
         });
         let d = desk.clone();
         e.register_fn("network", move || -> Say<Map> {
@@ -258,8 +258,9 @@ impl Runner {
     }
 }
 
-fn amounts(name: &str, part: u64, total: u64) -> Map {
-    let gb = |b: u64| Dynamic::from(b as f64 / 1e9);
+/// Memory is sold in gigabytes of 1024³ bytes, and disks in gigabytes of 1000³.
+fn amounts(name: &str, part: u64, total: u64, size: f64) -> Map {
+    let gb = |b: u64| Dynamic::from(b as f64 / size);
     Map::from([
         (name.into(), gb(part)),
         ("total".into(), gb(total)),

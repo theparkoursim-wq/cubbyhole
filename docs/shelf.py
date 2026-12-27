@@ -18,4 +18,6 @@ for name, x, y in [
     board.alpha_composite(Image.open(here.parent / f"gallery/pictures/{name}.png").convert("RGBA"), (x, y))
 ask = Image.open(here / "ask.png").convert("RGBA")
 board.alpha_composite(ask, (1588, 56))
+mistake = Image.open(here / "mistake.png").convert("RGBA")
+board.alpha_composite(mistake, (1588, 822))
 board.save(here / "shelf.png")

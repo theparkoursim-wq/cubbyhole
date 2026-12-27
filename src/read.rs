@@ -300,7 +300,7 @@ mod tests {
             "http://api.example.com/",
             "https://example.com/",
             "https://api.example.com.evil.net/",
-            "https://api.example.com@evil.net/",
+            concat!("https://api.example.com", "@evil.net/"),
             "https://evil.net/?api.example.com",
             "https://evil.net\\@api.example.com/",
             "https://api.example.com:8443/",
