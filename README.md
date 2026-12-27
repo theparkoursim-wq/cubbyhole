@@ -94,6 +94,12 @@ The last two give nothing, `()`, until the first answer arrives. `fixed(3.14159,
 - **The limits hold.** Tests ask for a file, a site and a command that were not agreed, try to leave by another way, loop forever and draw something enormous.
 - **The windows work.** Every test run opens the real program on Windows and on an X11 screen in Linux. It allows a widget, clicks, drags one, makes a mistake, puts one away and closes from the menu.
 
+![A Linux desktop with six widgets in the top right corner. Two of them are still asking for permission](docs/linux.png)
+
+*The real program on the Linux screen of a test run.*
+
+**Seen once in those tests:** picom, which draws see-through windows on Linux, left a strip of one widget unpainted until it was restarted. The widget's own window was complete.
+
 **Not tried yet:** Wayland (it needs XWayland), an X11 desktop without a compositor (corners may be black), screens scaled above 100% or several at once, typing the commands in a Windows terminal, and months of use. It does not run on macOS.
 
 ## Others worth a look
