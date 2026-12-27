@@ -64,7 +64,7 @@ pub struct Header {
 
 pub fn header(code: &str) -> Result<Header> {
     let mut h = Header { needs: vec![], every: 60.0 };
-    for (i, line) in code.trim_start_matches('\u{feff}').lines().enumerate() {
+    for (i, line) in code.lines().enumerate() {
         let Some(line) = line.trim().strip_prefix("//!") else { break };
         let Some((key, value)) = line.split_once(':') else { continue };
         let at = |e: Box<dyn std::error::Error + Send + Sync>| format!("line {}: {e}", i + 1);

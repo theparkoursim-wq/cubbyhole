@@ -98,6 +98,14 @@ impl Desk {
         }
     }
 
+    /// Asks for a reading. The computer's own slowness is not the widget's fault.
+    fn ask<T>(&mut self, f: impl FnOnce(&mut Readings) -> T) -> T {
+        let start = Instant::now();
+        let r = f(&mut self.readings);
+        self.end = self.end.map(|e| e + start.elapsed());
+        r
+    }
+
     fn now(&self) -> DateTime<Utc> {
         // Pictures are always taken at the same moment.
         if self.readings.pretend {
@@ -174,34 +182,34 @@ impl Runner {
         e.register_fn("cpu", move || -> Say<FLOAT> {
             let mut d = d.borrow_mut();
             d.allow(Need::Cpu, "cpu")?;
-            Ok(d.readings.cpu())
+            Ok(d.ask(|r| r.cpu()))
         });
         let d = desk.clone();
         e.register_fn("memory", move || -> Say<Map> {
             let mut d = d.borrow_mut();
             d.allow(Need::Memory, "memory")?;
-            let [used, total] = d.readings.memory();
+            let [used, total] = d.ask(|r| r.memory());
             Ok(amounts("used", used, total))
         });
         let d = desk.clone();
         e.register_fn("disk", move || -> Say<Map> {
             let mut d = d.borrow_mut();
             d.allow(Need::Disk, "disk")?;
-            let [free, total] = d.readings.disk();
+            let [free, total] = d.ask(|r| r.disk());
             Ok(amounts("free", free, total))
         });
         let d = desk.clone();
         e.register_fn("network", move || -> Say<Map> {
             let mut d = d.borrow_mut();
             d.allow(Need::Network, "network")?;
-            let [down, up] = d.readings.network();
+            let [down, up] = d.ask(|r| r.network());
             Ok(Map::from([("down".into(), down.into()), ("up".into(), up.into())]))
         });
         let d = desk.clone();
         e.register_fn("battery", move || -> Say<Dynamic> {
             let mut d = d.borrow_mut();
             d.allow(Need::Battery, "battery")?;
-            Ok(d.readings.battery().map_or(Dynamic::UNIT, |(p, c)| {
+            Ok(d.ask(|r| r.battery()).map_or(Dynamic::UNIT, |(p, c)| {
                 Map::from([("percent".into(), p.into()), ("charging".into(), c.into())]).into()
             }))
         });
@@ -287,6 +295,8 @@ fn explain(e: &EvalAltResult) -> String {
 
 impl Runner {
     pub fn read(&self, code: &str) -> Result<Widget> {
+        // Some editors on Windows start a file with an invisible mark.
+        let code = code.trim_start_matches('\u{feff}');
         let header = header(code)?;
         let code = self.engine.compile(code).map_err(|e| {
             let line = e.position().line().map(|l| format!("line {l}: ")).unwrap_or_default();
@@ -386,6 +396,11 @@ mod tests {
         assert!(error("fn draw() {\n  help()\n}\nfn help() {\n  text(\"a\", #{colour: 1})\n}").starts_with("line 5: there is no `colour`"));
         assert!(error("fn draw() { 3 }").contains("must give back a part"));
         assert!(error("let a = 1;").contains("fn draw()"));
+    }
+
+    #[test]
+    fn a_file_from_notepad_works() {
+        try_out("\u{feff}//! every: 1s\r\nfn draw() {\r\n    text(1)\r\n}\r\n").unwrap();
     }
 
     #[test]

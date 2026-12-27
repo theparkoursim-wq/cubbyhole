@@ -6,7 +6,11 @@ use std::{
     io::Read,
     path::PathBuf,
     process::{Command, Stdio},
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering::Relaxed},
+        mpsc::{Receiver, Sender, channel},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -27,11 +31,43 @@ struct Got {
     value: Option<String>,
     asked: Option<Instant>,
     busy: bool,
+    failed: bool,
+}
+
+/// Measures the processor on its own thread: the first time takes a second.
+struct Processor {
+    ask: Sender<()>,
+    /// The last answer, as the bits of an f32.
+    percent: Arc<AtomicU32>,
+    asked: Instant,
+}
+
+impl Processor {
+    fn start() -> Processor {
+        let (ask, asked) = channel();
+        let percent = Arc::new(AtomicU32::new(0));
+        let to = percent.clone();
+        thread::spawn(move || {
+            let Ok(mut system) = System::new() else { return };
+            system.refresh_cpu_usage();
+            thread::sleep(Duration::from_millis(250));
+            while asked.recv().is_ok() {
+                system.refresh_cpu_usage();
+                to.store(system.global_cpu_usage().to_bits(), Relaxed);
+            }
+        });
+        let _ = ask.send(());
+        Processor {
+            ask,
+            percent,
+            asked: Instant::now(),
+        }
+    }
 }
 
 pub struct Readings {
     system: System,
-    processor: Option<(Instant, f32)>,
+    processor: Option<Processor>,
     networks: Networks,
     network: Option<(Instant, [f64; 2])>,
     disk: Option<(Instant, [u64; 2])>,
@@ -68,11 +104,12 @@ impl Readings {
             return 37.0;
         }
         // It compares two moments, so the first answer is 0.
-        if self.processor.is_none_or(|p| old(p.0, 400)) {
-            self.system.refresh_cpu_usage();
-            self.processor = Some((Instant::now(), self.system.global_cpu_usage()));
+        let p = self.processor.get_or_insert_with(Processor::start);
+        if old(p.asked, 400) {
+            p.asked = Instant::now();
+            let _ = p.ask.send(());
         }
-        self.processor.map_or(0.0, |p| p.1 as f64)
+        f32::from_bits(p.percent.load(Relaxed)) as f64
     }
 
     /// Used and total, in bytes.
@@ -133,6 +170,8 @@ impl Readings {
     /// The last answer, or nothing yet. Asks again when it is older than `every`.
     pub fn slow(&mut self, what: Slow, every: Duration) -> Option<String> {
         let got = self.slow.entry(what.clone()).or_default();
+        // After a failure it asks again soon, but not at every drawing.
+        let every = if got.failed { every.min(Duration::from_secs(60)) } else { every };
         if !self.pretend && !got.busy && got.asked.is_none_or(|a| a.elapsed() >= every) {
             (got.busy, got.asked) = (true, Some(Instant::now()));
             let sender = self.sender.clone();
@@ -153,10 +192,10 @@ impl Readings {
         while let Ok((what, r)) = self.arrived.try_recv() {
             any = true;
             let got = self.slow.entry(what.clone()).or_default();
-            got.busy = false;
+            (got.busy, got.failed) = (false, r.is_err());
             match r {
                 Ok(v) => got.value = Some(v),
-                // Keep the last good answer, and try again in a minute at the latest.
+                // The last good answer stays.
                 Err(e) => println!("{what:?}: {e}"),
             }
         }
@@ -175,6 +214,7 @@ impl Readings {
                 value: Some(value),
                 asked: Some(Instant::now()),
                 busy: false,
+                failed: false,
             },
         );
     }

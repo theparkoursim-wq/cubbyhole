@@ -21,7 +21,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q && sudo apt-get install -qy xvfb openbox xcompmgr imagemagick x11-xserver-utils xdotool x11-apps
-          cargo build --examples
+          cargo build
           Xvfb :7 -screen 0 1280x800x24 & sleep 2
           export DISPLAY=:7
           openbox & sleep 1
@@ -31,7 +31,6 @@ jobs:
           for w in Clock Calendar Computer Tally Offices Weather Traffic; do ./target/debug/cubbyhole add $w; done
           ./target/debug/cubbyhole > said.txt 2>&1 & sleep 6
           xwd -root -silent | convert xwd:- screen.png
-          # The clock is the first by name after the calendar, in the top right corner.
           xwininfo -root -tree | grep cubbyhole > windows.txt; cat windows.txt
           at() { xdotool search --name "^$1\$" getwindowgeometry --shell | grep -E "^(X|Y)=" ; }
           eval "$(at Weather)"; xdotool mousemove $((X+100)) $((Y+85)) click 1; sleep 5
