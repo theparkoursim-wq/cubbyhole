@@ -36,6 +36,11 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -qy xvfb openbox xcompmgr imagemagick x11-xserver-utils x11-utils xdotool x11-apps >/dev/null
           cargo build
           bash .github/screen.sh
+      - name: Use it on a real Windows screen
+        if: runner.os == 'Windows'
+        run: |
+          cargo build
+          .github/screen.ps1 -Mouse
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Linux'
         with:

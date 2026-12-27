@@ -90,9 +90,9 @@ The last two give nothing, `()`, until the first answer arrives. `fixed(3.14159,
 ## What we checked
 
 - **The same file gives the same picture.** Every test run draws the ten widgets on Windows and on Linux and compares them with the pictures here, point by point.
-- **It costs little.** On a laptop with an i7-13620H, six widgets used 0.1% of one core and 25 MB of memory, measured for 15 seconds. It repaints a widget only when its picture changes.
+- **It costs little.** On a laptop with an i7-13620H, six widgets used about half a percent of one core and 24 MB of memory, measured for 20 seconds. It repaints a widget only when its picture changes.
 - **The limits hold.** Tests ask for a file, a site and a command that were not agreed, try to leave by another way, loop forever and draw something enormous.
-- **The windows work.** Every test run opens the real program on an X11 screen in Linux, then allows a widget, clicks, moves one, makes a mistake, puts one away and closes. The same steps were tried on Windows 11.
+- **The windows work.** Every test run opens the real program on Windows and on an X11 screen in Linux. It allows a widget, clicks, drags one, makes a mistake, puts one away and closes from the menu.
 
 **Not tried yet:** Wayland (it needs XWayland), an X11 desktop without a compositor (corners may be black), screens scaled above 100% or several at once, typing the commands in a Windows terminal, and months of use. It does not run on macOS.
 
