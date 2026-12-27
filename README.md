@@ -40,7 +40,7 @@ cubbyhole check a.widget   what it needs, and any mistake
 cubbyhole show Mine        bring back one that you put away
 ```
 
-`cubbyhole help` has the rest. It never starts with your computer unless you set that up yourself.
+`cubbyhole help` has the rest. Set `CUBBYHOLE_EDITOR` to open the code in your editor, and `CUBBYHOLE_HOME` to keep the widgets in another folder. It never starts with your computer unless you set that up yourself.
 
 ## It asks first
 
@@ -53,7 +53,7 @@ A widget says what it needs in its first lines. You see that list in plain words
 | `file ~/notes.txt` | read that one file |
 | `run git status -s` | run exactly that command |
 
-If the list changes later, it asks again. The code cannot open other files, load more code or keep the computer busy: a drawing that takes too long is stopped.
+If the list changes later, it asks again. The code cannot open other files or load more code. A widget that works or draws for too long is stopped, and so is one that grows too big.
 
 Two things to know. A widget allowed both a file and a site could send one to the other, so look twice when it asks for both. And a command can do whatever that command does, so read it before you allow it.
 
@@ -71,18 +71,30 @@ Widgets are written in [Rhai](https://rhai.rs), a small language that looks like
 
 **Looks**, for any part: `fill` `color` `track` `border` `round` `thick` `pad` `gap` `width` `height` `most` `grow` `align` `across`, and for text `size` `weight` `bold` `label` `wrap`. A name that does not exist is an error that lists the ones that do.
 
-**Readings:** `time()` or `time("Asia/Manila")`, `cpu()`, `memory()`, `disk()`, `battery()`, `network()`, `file(path)`, `run(command, seconds)`, `web(address, minutes)`.
+| Reading | What you get |
+|---|---|
+| `time()` `time("Asia/Manila")` | `hour` `minute` `second` `day` `month` `year` `weekday` (Monday is 0) `weekday_name` `month_name` `days_in_month` `offset` `unix` |
+| `cpu()` | a number from 0 to 100 |
+| `memory()` | `used` `total` in GB, `percent` used |
+| `disk()` | `free` `total` in GB, `percent` free |
+| `battery()` | `percent` `charging`, or nothing when there is no battery |
+| `network()` | `down` `up` in bytes a second |
+| `file(path)` | the text |
+| `run(command, seconds)` | what it printed, asked again after that time |
+| `web(address, minutes)` | the answer, already taken apart when it is JSON |
+
+The last two give nothing, `()`, until the first answer arrives. `fixed(3.14159, 2)` writes 3.14, and `two(7)` writes 07.
 
 **Clicks:** give a part `click: "name"` and write `fn click(name)`. What you keep in `this` is still there after a restart. [Tally](gallery/Tally.widget) does all of it in 24 lines.
 
 ## What we checked
 
 - **The same file gives the same picture.** Every test run draws the ten widgets on Windows and on Linux and compares them with the pictures here, point by point.
-- **It costs little.** On a laptop with an i7-13620H, six widgets used 0.1% of one core and 25 MB of memory, measured for 15 seconds. It only redraws a widget that changed.
-- **The limits hold.** Tests try to read a file, a site and a command that were not agreed, to leave by another way, and to loop forever.
-- **The windows work.** Asking, clicking, moving, the menu and mistakes were tried on Windows 11 and on an X11 screen in Linux.
+- **It costs little.** On a laptop with an i7-13620H, six widgets used 0.1% of one core and 25 MB of memory, measured for 15 seconds. It repaints a widget only when its picture changes.
+- **The limits hold.** Tests ask for a file, a site and a command that were not agreed, try to leave by another way, loop forever and draw something enormous.
+- **The windows work.** Every test run opens the real program on an X11 screen in Linux, then allows a widget, clicks, moves one, makes a mistake, puts one away and closes. The same steps were tried on Windows 11.
 
-**Not tried yet:** a Linux desktop on Wayland (it needs XWayland), several screens with different scaling, macOS (it does not run there), and months of use.
+**Not tried yet:** Wayland (it needs XWayland), an X11 desktop without a compositor (corners may be black), screens scaled above 100% or several at once, typing the commands in a Windows terminal, and months of use. It does not run on macOS.
 
 ## Others worth a look
 

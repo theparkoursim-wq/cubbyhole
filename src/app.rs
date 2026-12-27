@@ -122,6 +122,7 @@ impl App {
                     s.changed = changed;
                     let memory = s.widget.as_ref().map(|w| w.memory.clone());
                     load(&self.runner, s);
+                    // After a mistake there is no widget, and what was kept is used.
                     if let (Some(w), Some(m)) = (&mut s.widget, memory) {
                         w.memory = m;
                     }
@@ -147,11 +148,6 @@ impl App {
                         due: Instant::now(),
                     };
                     load(&self.runner, &mut s);
-                    if let (Some(w), Ok(m)) = (&mut s.widget, rhai::serde::to_dynamic(&s.kept.memory))
-                        && m.is_map()
-                    {
-                        w.memory = m;
-                    }
                     self.slots.push(s);
                 }
             }
@@ -160,6 +156,10 @@ impl App {
 
     fn draw(&mut self, i: usize) -> Result<()> {
         let s = &mut self.slots[i];
+        // Perhaps the computer was busy, or the file was not there yet.
+        if s.widget.is_some() && matches!(s.face, Face::Broken(_)) {
+            s.face = usual(s);
+        }
         let mut drawn = None;
         if s.face == Face::Widget
             && let Some(w) = &mut s.widget
@@ -176,7 +176,8 @@ impl App {
             Some(d) => d,
             None => {
                 // A card only changes when something happens to it.
-                s.due = Instant::now() + Duration::from_secs(3600);
+                let retry = s.widget.is_some() && matches!(s.face, Face::Broken(_));
+                s.due = Instant::now() + Duration::from_secs(if retry { 20 } else { 3600 });
                 self.card.memory = rhai::serde::to_dynamic(words(s)).map_err(|e| e.to_string())?;
                 self.runner.draw(&mut self.card, self.scale)?
             }
@@ -272,7 +273,11 @@ impl App {
                             self.shelf.keep(&s.name, &s.kept)?;
                         }
                         Ok(false) => {}
-                        Err(e) => s.face = Face::Broken(e.to_string()),
+                        Err(e) => {
+                            // Leaves the card on screen: drawing alone would hide the mistake.
+                            s.widget = None;
+                            s.face = Face::Broken(e.to_string());
+                        }
                     }
                     return Ok(false);
                 }
@@ -322,7 +327,12 @@ fn load(runner: &Runner, s: &mut Slot) {
     let read = std::fs::read_to_string(&s.path).map_err(Into::into).and_then(|c| runner.read(&c));
     s.due = Instant::now();
     match read {
-        Ok(w) => {
+        Ok(mut w) => {
+            if let Ok(m) = rhai::serde::to_dynamic(&s.kept.memory)
+                && m.is_map()
+            {
+                w.memory = m;
+            }
             s.widget = Some(w);
             s.face = usual(s);
         }

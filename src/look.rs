@@ -2,7 +2,11 @@
 
 use crate::Result;
 use rhai::{Array, Dynamic, Map};
-use std::{cell::RefCell, collections::HashMap};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 pub use tiny_skia::Pixmap;
 use tiny_skia::{Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Rect, Stroke, Transform};
 use ttf_parser::{Face, GlyphId, OutlineBuilder, Tag};
@@ -56,6 +60,7 @@ pub struct Node {
     pub kind: Kind,
     pub style: Style,
     pub kids: Vec<Node>,
+    deep: usize,
 }
 
 fn number(key: &str, v: &Dynamic) -> Result<f32> {
@@ -268,13 +273,46 @@ fn lines(t: &Type, s: &Style, text: &str, room: f32) -> Vec<String> {
 /// A place that answers to a click.
 pub type Spot = (Rect, String);
 
+/// Parts inside parts: more than anyone needs, and less than what breaks the program.
+pub const DEEPEST: usize = 40;
+/// The longest text, in letters.
+pub const LONGEST: usize = 2000;
+/// How long a picture may take, after the code has ended.
+const TIME: Duration = Duration::from_millis(700);
+
+thread_local! {
+    static END: Cell<Option<Instant>> = const { Cell::new(None) };
+}
+
+fn late() -> bool {
+    END.get().is_some_and(|e| Instant::now() > e)
+}
+
 impl Node {
     pub fn new(kind: Kind, style: Style) -> Node {
-        Node { kind, style, kids: vec![] }
+        Node {
+            kind,
+            style,
+            kids: vec![],
+            deep: 1,
+        }
+    }
+
+    pub fn add(&mut self, kid: Node) -> Result<()> {
+        self.deep = self.deep.max(kid.deep + 1);
+        self.kids.push(kid);
+        if self.deep > DEEPEST {
+            Err(format!("there are more than {DEEPEST} parts one inside another").into())
+        } else {
+            Ok(())
+        }
     }
 
     /// The room this part wants, when it can have `room` at most.
     pub fn wants(&self, room: f32) -> (f32, f32) {
+        if late() {
+            return (0.0, 0.0);
+        }
         let s = &self.style;
         let [px, py] = s.pad;
         let inside = (s.width.unwrap_or(room) - px * 2.0).max(0.0);
@@ -326,6 +364,18 @@ impl Node {
     }
 
     pub fn draw(&self, scale: f32) -> Result<(Pixmap, Vec<Spot>)> {
+        END.set(Some(Instant::now() + TIME));
+        let drawn = self.draw_whole(scale);
+        let late = late();
+        END.set(None);
+        if late {
+            Err("it takes too long to draw. Does it have too many parts?".into())
+        } else {
+            drawn
+        }
+    }
+
+    fn draw_whole(&self, scale: f32) -> Result<(Pixmap, Vec<Spot>)> {
         let (w, h) = self.wants(FREE);
         let (w, h) = (w.min(4000.0), h.min(4000.0));
         let mut p = Pixmap::new((w * scale).ceil().max(1.0) as u32, (h * scale).ceil().max(1.0) as u32).ok_or("the widget is too big")?;
@@ -335,6 +385,9 @@ impl Node {
     }
 
     fn paint(&self, p: &mut Pixmap, scale: f32, [x, y, w, h]: [f32; 4], spots: &mut Vec<Spot>) {
+        if late() {
+            return;
+        }
         let s = &self.style;
         let to = Transform::from_scale(scale, scale);
         if let Some(c) = s.fill

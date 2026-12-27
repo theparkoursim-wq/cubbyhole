@@ -226,6 +226,10 @@ pub fn home_folder() -> PathBuf {
 
 pub fn file(path: &str) -> Result<String> {
     let full = path.strip_prefix("~/").map_or_else(|| PathBuf::from(path), |rest| home_folder().join(rest));
+    // A pipe or a device could make everything wait.
+    if full.exists() && !full.is_file() {
+        return Err(format!("{path} is not a file").into());
+    }
     let mut text = Vec::new();
     std::fs::File::open(full)
         .map_err(|e| format!("{path}: {e}"))?

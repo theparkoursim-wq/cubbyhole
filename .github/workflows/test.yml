@@ -30,30 +30,14 @@ jobs:
         with:
           name: ${{ runner.os }}
           path: cubbyhole-*.zip
-      - name: Draw on a real X11 screen
+      - name: Use it on a real X11 screen
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -q && sudo apt-get install -qy xvfb openbox xcompmgr imagemagick x11-xserver-utils xdotool x11-apps
+          sudo apt-get update -q && sudo apt-get install -qy xvfb openbox xcompmgr imagemagick x11-xserver-utils x11-utils xdotool x11-apps >/dev/null
           cargo build
-          Xvfb :7 -screen 0 1280x800x24 & sleep 2
-          export DISPLAY=:7
-          openbox & sleep 1
-          xcompmgr -n & sleep 1
-          convert -size 40x40 pattern:checkerboard tile.xbm; xsetroot -bitmap tile.xbm -fg '#35506b' -bg '#e8e2d0'
-          export CUBBYHOLE_HOME=$PWD/desk CUBBYHOLE_EDITOR=true; mkdir desk
-          for w in Clock Calendar Computer Tally Offices Weather Traffic; do ./target/debug/cubbyhole add $w; done
-          ./target/debug/cubbyhole > said.txt 2>&1 & sleep 6
-          xwd -root -silent | convert xwd:- screen.png
-          xwininfo -root -tree | grep cubbyhole > windows.txt; cat windows.txt
-          at() { xdotool search --name "^$1\$" getwindowgeometry --shell | grep -E "^(X|Y)=" ; }
-          eval "$(at Weather)"; xdotool mousemove $((X+100)) $((Y+85)) click 1; sleep 5
-          eval "$(at Tally)"; for i in 1 2 3; do xdotool mousemove $((X+120)) $((Y+150)) click 1; sleep 0.4; done
-          eval "$(at Clock)"; xdotool mousemove $((X+20)) $((Y+20)) mousedown 1; xdotool mousemove 200 300; xdotool mousemove 90 90; xdotool mouseup 1; sleep 1
-          eval "$(at Offices)"; xdotool mousemove $((X+20)) $((Y+20)) click 3; sleep 1
-          xwd -root -silent | convert xwd:- after.png
-          cat said.txt desk/kept/*.json; ps -o rss,pcpu,comm -C cubbyhole
+          bash .github/screen.sh
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
+        if: always() && runner.os == 'Linux'
         with:
           name: screen
           path: "*.png"

@@ -2,7 +2,7 @@
 
 use crate::{
     Result,
-    look::{Kind, Node, Pixmap, Spot, Style},
+    look::{Kind, LONGEST, Node, Pixmap, Spot, Style},
     needs::{Header, Need, header},
     read::{self, Readings, Slow},
 };
@@ -48,11 +48,19 @@ fn part(kind: Kind, style: &Map, kids: Array) -> Say<Node> {
         }
         let name = k.type_name();
         match k.try_cast::<Node>() {
-            Some(k) => node.kids.push(k),
+            Some(k) => node.add(k).or_else(no)?,
             None => return no(format!("a list of parts holds only parts, not {name}. For words, use text(\"...\")")),
         }
     }
     Ok(node)
+}
+
+fn words(t: &Dynamic, style: &Map) -> Say<Node> {
+    let t = t.to_string();
+    if t.chars().nth(LONGEST).is_some() {
+        return no(format!("a text has at most {LONGEST} letters"));
+    }
+    part(Kind::Text(t), style, vec![])
 }
 
 fn float(v: &Dynamic) -> Say<f32> {
@@ -147,8 +155,8 @@ impl Runner {
             e.register_fn(name, move |s: Map, kids: Array| part(k.clone(), &s, kids));
             e.register_fn(name, move |kids: Array| part(kind.clone(), &Map::new(), kids));
         }
-        e.register_fn("text", |t: Dynamic, s: Map| part(Kind::Text(t.to_string()), &s, vec![]));
-        e.register_fn("text", |t: Dynamic| part(Kind::Text(t.to_string()), &Map::new(), vec![]));
+        e.register_fn("text", |t: Dynamic, s: Map| words(&t, &s));
+        e.register_fn("text", |t: Dynamic| words(&t, &Map::new()));
         e.register_fn("space", || part(Kind::Space, &Map::from([("grow".into(), Dynamic::from(1 as INT))]), vec![]));
         e.register_fn("space", |s: Map| part(Kind::Space, &s, vec![]));
         e.register_fn("bar", |v: Dynamic, s: Map| part(Kind::Bar(share(&v)?), &s, vec![]));
@@ -219,7 +227,7 @@ impl Runner {
             if d.borrow().readings.pretend {
                 return Ok("Call the dentist\nReturn the ladder\nBuy lamp oil".into());
             }
-            read::file(path).or_else(no)
+            d.borrow_mut().ask(|_| read::file(path)).or_else(no)
         });
         let d = desk.clone();
         e.register_fn("run", move |command: &str, seconds: INT| -> Say<Dynamic> {
@@ -388,6 +396,17 @@ mod tests {
         assert!(try_out("fn draw() { let s = \"ab\"; loop { s += s; } }").is_err());
         assert!(try_out("fn draw() { draw() }").is_err());
         assert!(t.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn a_huge_widget_stops() {
+        let t = Instant::now();
+        assert!(error("fn draw() { let n = text(1); for i in 0..500 { n = row([n]); } n }").contains("one inside another"));
+        assert!(error("fn draw() { text(\"\", #{width: 1e9}) }").contains("between 0 and 4000"));
+        assert!(error("fn draw() { let s = \"ab\"; for i in 0..15 { s += s; } text(s) }").contains("at most"));
+        let many = "fn draw() { let a = []; for i in 0..19000 { a.push(space(#{width: 4000, height: 4000, fill: \"#d8412f\", round: 50})); } stack(a) }";
+        assert!(error(many).contains("too long"));
+        assert!(t.elapsed() < Duration::from_secs(8));
     }
 
     #[test]
