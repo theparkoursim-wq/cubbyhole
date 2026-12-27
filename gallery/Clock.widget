@@ -1,0 +1,10 @@
+//! The time and the date.
+//! every: 1s
+
+fn draw() {
+    let t = time();
+    column(#{fill: "#d8412f", round: 10, pad: [18, 12], gap: 2}, [
+        text(two(t.hour) + ":" + two(t.minute), #{label: true, weight: 800, size: 84, color: "#fbfaf6"}),
+        text(t.weekday_name + ", " + t.month_name + " " + t.day, #{size: 16, color: "#fbfaf6"}),
+    ])
+}

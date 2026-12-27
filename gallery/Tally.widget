@@ -1,0 +1,24 @@
+//! Counts calls, or anything else. It starts again each day.
+//! every: 1m
+
+fn draw() {
+    let today = time().day;
+    if this.day != today {
+        this.day = today;
+        this.count = 0;
+    }
+    column(#{fill: "#1d2321", round: 10, pad: 14, gap: 8, width: 170}, [
+        text("CALLS TODAY", #{label: true, weight: 700, size: 18, color: "#c3cbc8"}),
+        text(this.count, #{label: true, weight: 800, size: 80, color: "#fbfaf6", align: "center"}),
+        row(#{gap: 8}, [button("-", "less"), button("+", "more")]),
+    ])
+}
+
+fn button(sign, name) {
+    text(sign, #{click: name, grow: 1, height: 36, fill: "#d8412f", round: 6, color: "#fbfaf6", size: 24, bold: true, align: "center", across: "center"})
+}
+
+fn click(name) {
+    if name == "more" { this.count += 1; }
+    if name == "less" && this.count > 0 { this.count -= 1; }
+}

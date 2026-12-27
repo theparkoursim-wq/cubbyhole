@@ -1,0 +1,28 @@
+//! The weather now, from open-meteo.com. Write your own place below.
+//! needs: web api.open-meteo.com
+//! every: 10m
+
+const PLACE = "London";
+const WHERE = "latitude=51.51&longitude=-0.13";
+
+fn draw() {
+    let got = web("https://api.open-meteo.com/v1/forecast?" + global::WHERE + "&current=temperature_2m,weather_code,wind_speed_10m", 20);
+    let now = got?.current;
+    column(#{fill: "#eeb932", round: 10, pad: [16, 12], gap: 0, width: 170}, [
+        text(global::PLACE.to_upper(), #{label: true, weight: 700, size: 20}),
+        text(if now == () { "..." } else { fixed(now.temperature_2m, 0) + "°" }, #{label: true, weight: 800, size: 72}),
+        text(if now == () { "Asking" } else { sky(now.weather_code) + ", wind " + fixed(now.wind_speed_10m, 0) + " km/h" }, #{size: 15, wrap: true}),
+    ])
+}
+
+fn sky(code) {
+    switch code {
+        0 | 1 => "Clear",
+        2 | 3 => "Cloudy",
+        45 | 48 => "Fog",
+        85 | 86 => "Snow",
+        71..=77 => "Snow",
+        95..=99 => "Storm",
+        _ => "Rain",
+    }
+}

@@ -1,0 +1,22 @@
+//! How busy the computer is.
+//! needs: cpu, memory, disk
+//! every: 2s
+
+fn draw() {
+    column(#{fill: "#c3cbc8", border: "#1d2321", round: 10, pad: 14, gap: 10, width: 230}, [
+        meter("PROCESSOR", cpu(), "#d8412f"),
+        meter("MEMORY", memory().percent, "#1f6580"),
+        meter("DISK", 100 - disk().percent, "#1d2321"),
+    ])
+}
+
+fn meter(name, percent, color) {
+    column(#{gap: 3}, [
+        row([
+            text(name, #{label: true, weight: 700, size: 17}),
+            space(),
+            text(fixed(percent, 0) + "%", #{size: 15}),
+        ]),
+        bar(percent, #{height: 9, color: color, round: 2}),
+    ])
+}

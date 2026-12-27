@@ -1,0 +1,38 @@
+//! This month, with today marked.
+//! every: 1m
+
+fn draw() {
+    let t = time();
+    let rows = [text(t.month_name.to_upper(), #{label: true, weight: 800, size: 26})];
+    let week = [];
+    for name in ["M", "T", "W", "T", "F", "S", "S"] {
+        week.push(day(name, false));
+    }
+    rows.push(row(week));
+
+    // Where the 1st falls, counting from Monday.
+    let first = (t.weekday - (t.day - 1) % 7 + 7) % 7;
+    let week = [];
+    for i in 0..first {
+        week.push(day("", false));
+    }
+    for d in 1..=t.days_in_month {
+        week.push(day(d, d == t.day));
+        if week.len() == 7 || d == t.days_in_month {
+            rows.push(row(week));
+            week = [];
+        }
+    }
+    column(#{fill: "#fbfaf6", border: "#1d2321", round: 10, pad: 14, gap: 3}, rows)
+}
+
+fn day(label, today) {
+    let look = #{width: 27, height: 23, size: 14, align: "center", across: "center"};
+    if today {
+        look.fill = "#d8412f";
+        look.color = "#fbfaf6";
+        look.round = 5;
+        look.bold = true;
+    }
+    text(label, look)
+}

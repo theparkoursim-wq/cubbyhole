@@ -1,0 +1,28 @@
+//! What comes and goes on the network, during the last two minutes.
+//! needs: network
+//! every: 2s
+
+fn draw() {
+    let now = network();
+    this.past = this.past ?? [];
+    this.past.push(now.down);
+    if this.past.len() > 60 {
+        this.past.remove(0);
+    }
+    column(#{fill: "#1f6580", round: 10, pad: 14, gap: 8, width: 230}, [
+        row([
+            speed("DOWN", now.down),
+            space(),
+            speed("UP", now.up),
+        ]),
+        line(this.past, #{height: 44, color: "#fbfaf6", thick: 2.5}),
+    ])
+}
+
+fn speed(name, bytes) {
+    let amount = if bytes >= 1000000 { fixed(bytes / 1000000, 1) + " MB/s" } else { fixed(bytes / 1000, 0) + " kB/s" };
+    column([
+        text(name, #{label: true, weight: 700, size: 15, color: "#bfe0ea"}),
+        text(amount, #{size: 18, bold: true, color: "#fbfaf6"}),
+    ])
+}

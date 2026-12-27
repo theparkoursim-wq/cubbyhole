@@ -1,0 +1,14 @@
+//! The stars of a project on GitHub.
+//! needs: web api.github.com
+//! every: 5m
+
+const PROJECT = "rhaiscript/rhai";
+
+fn draw() {
+    let got = web("https://api.github.com/repos/" + global::PROJECT, 30);
+    column(#{fill: "#fbfaf6", border: "#1d2321", round: 10, pad: [16, 12], width: 200}, [
+        text(global::PROJECT, #{size: 14}),
+        text(got?.stargazers_count ?? "...", #{label: true, weight: 800, size: 60}),
+        text("stars, " + (got?.open_issues_count ?? "...") + " open issues", #{size: 14}),
+    ])
+}

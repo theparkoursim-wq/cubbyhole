@@ -1,0 +1,22 @@
+//! A 15 minute break. Click to start it, and again to stop.
+//! every: 1s
+
+const MINUTES = 15;
+
+fn draw() {
+    let whole = global::MINUTES * 60;
+    let left = if this.end == () { whole } else { this.end - time().unix };
+    let late = left < 0;
+    if late { left = -left; }
+    stack(#{click: "go", fill: if late { "#d8412f" } else { "#3c8f4f" }, round: 10, pad: 12, align: "center", across: "center"}, [
+        ring(if late { 100 } else { left * 100 / whole }, #{width: 132, height: 132, thick: 9, color: "#fbfaf6", track: "#fbfaf640"}),
+        column(#{across: "center"}, [
+            text(two(left / 60) + ":" + two(left % 60), #{label: true, weight: 800, size: 42, color: "#fbfaf6"}),
+            text(if this.end == () { "Start" } else if late { "Late" } else { "Break" }, #{size: 15, color: "#fbfaf6"}),
+        ]),
+    ])
+}
+
+fn click(name) {
+    this.end = if this.end == () { time().unix + global::MINUTES * 60 } else { () };
+}

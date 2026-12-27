@@ -1,0 +1,13 @@
+//! Shows the file notes.txt from your own folder.
+//! needs: file ~/notes.txt
+//! every: 5s
+
+fn draw() {
+    let lines = [text("NOTES", #{label: true, weight: 800, size: 22, color: "#fbfaf6"})];
+    for note in file("~/notes.txt").split("\n") {
+        if note.len() > 0 && lines.len() < 9 {
+            lines.push(text(note, #{size: 16, wrap: true, color: "#fbfaf6"}));
+        }
+    }
+    column(#{fill: "#9a4f1d", round: 10, pad: 14, gap: 6, width: 210}, lines)
+}

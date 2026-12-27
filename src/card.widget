@@ -1,0 +1,18 @@
+// What cubbyhole itself shows: a question, a menu or a mistake.
+// `this` holds the words. Buttons go to the program, never to a widget.
+
+fn draw() {
+    let parts = [text(this.title, #{label: true, weight: 800, size: 24, wrap: true})];
+    for t in this.lines {
+        parts.push(row(#{gap: 8}, [
+            if t.strong != () { space(#{width: 6, height: 18, fill: if t.strong { "#d8412f" } else { "#1d232155" }}) },
+            text(t.words, #{size: 15, wrap: true, grow: 1}),
+        ]));
+    }
+    let buttons = [];
+    for b in this.buttons {
+        buttons.push(text(b[1], #{click: b[0], fill: if b[2] { "#1d2321" } else { "#c3cbc8" }, color: if b[2] { "#fbfaf6" } else { "#1d2321" }, size: 15, bold: true, round: 6, height: 34, pad: [12, 0], align: "center", across: "center"}));
+    }
+    parts.push(column(#{gap: 6}, buttons));
+    column(#{fill: "#fbfaf6", border: "#1d2321", round: 10, pad: 14, gap: 9, width: 270}, parts)
+}

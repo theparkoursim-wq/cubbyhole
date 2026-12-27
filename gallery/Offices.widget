@@ -1,0 +1,22 @@
+//! Who is at work now? The time in other cities, from 9 to 17 on weekdays.
+//! every: 10s
+
+fn draw() {
+    let rows = [];
+    for place in [
+        ["New York", "America/New_York"],
+        ["Chicago", "America/Chicago"],
+        ["Los Angeles", "America/Los_Angeles"],
+        ["Bogotá", "America/Bogota"],
+        ["Manila", "Asia/Manila"],
+    ] {
+        let t = time(place[1]);
+        let open = t.weekday < 5 && t.hour >= 9 && t.hour < 17;
+        rows.push(row(#{gap: 10, across: "center"}, [
+            space(#{width: 10, height: 10, round: 5, fill: if open { "#3c8f4f" } else { "#1d232133" }}),
+            text(place[0], #{size: 16, grow: 1}),
+            text(two(t.hour) + ":" + two(t.minute), #{label: true, weight: 700, size: 24}),
+        ]));
+    }
+    column(#{fill: "#fbfaf6", border: "#1d2321", round: 10, pad: [14, 10], gap: 4, width: 220}, rows)
+}
